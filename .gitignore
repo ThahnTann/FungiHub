@@ -1,0 +1,19 @@
+# Bí mật và dữ liệu riêng của từng máy: không đưa lên GitHub
+.env
+*.db
+*.db-journal
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Phần mềm soạn code, hệ điều hành
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.drawio.bkp
