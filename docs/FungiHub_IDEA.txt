@@ -1,0 +1,626 @@
+================================================================================
+                FUNGIHUB - HỆ THỐNG TƯ VẤN VÀ PHÂN PHỐI NẤM SẠCH
+                        TÀI LIỆU MÔ TẢ Ý TƯỞNG (IDEA)
+================================================================================
+Môn học     : IN4211 - Phát triển phần mềm hướng đối tượng
+Frontend    : HTML / CSS / JavaScript (thuần)
+Backend     : Python (FastAPI)
+Phiên bản   : 1.0 - 26/11/2026
+================================================================================
+
+
+MỤC LỤC
+--------------------------------------------------------------------------------
+  1. Giới thiệu chung
+  2. Mục tiêu và phạm vi
+  3. Đối tượng sử dụng (Actor)
+  4. Danh sách chức năng
+  5. Chatbot tư vấn nấm
+  6. Quy trình đặt hàng qua chatbot (luồng chính)
+  7. Quy trình mua hàng trực tiếp trên shop
+  8. Thanh toán (QR / Tiền mặt khi nhận hàng)
+  9. Trạng thái đơn hàng
+ 10. Quy tắc nghiệp vụ (Business Rules)
+ 11. Mô hình dữ liệu (Domain Model)
+ 12. Kiến trúc hệ thống
+ 13. Design Patterns áp dụng
+ 14. Danh sách API chính
+ 15. Bảo mật
+ 16. Kiểm thử và triển khai
+ 17. User Stories tiêu biểu
+ 18. Lộ trình thực hiện
+ 19. Rủi ro và hướng mở rộng
+
+
+================================================================================
+1. GIỚI THIỆU CHUNG
+================================================================================
+FungiHub là website bán nấm sạch (các loại nấm phổ biến, nuôi trồng, không quá
+quý hiếm) kết hợp CHATBOT TƯ VẤN. Chatbot giúp khách hàng:
+  - Hiểu rõ về từng loại nấm mà cửa hàng đang bán (ăn được không, độc không,
+    dinh dưỡng, món ăn, cách kết hợp, cách bảo quản...).
+  - Đặt mua nấm ngay trong cuộc trò chuyện, không cần rời khỏi khung chat.
+
+Khách hàng có 2 kênh mua hàng song song:
+  (1) Mua trực tiếp trên shop (giỏ hàng -> thanh toán).
+  (2) Mua qua chatbot ("Tôi muốn mua nấm này").
+Cả 2 kênh dùng CHUNG một nghiệp vụ đặt hàng ở backend -> dữ liệu nhất quán.
+
+
+================================================================================
+2. MỤC TIÊU VÀ PHẠM VI
+================================================================================
+2.1. Mục tiêu
+  - Trưng bày đầy đủ sản phẩm nấm kèm thông tin chi tiết.
+  - Chatbot trả lời nhanh, chính xác các câu hỏi thường gặp về nấm.
+  - Đặt hàng qua chatbot theo quy trình logic, có bước xác nhận rõ ràng.
+  - Hỗ trợ thanh toán bằng mã QR hoặc tiền mặt khi nhận hàng (COD).
+  - Có trang quản trị cho cửa hàng quản lý sản phẩm, tồn kho, đơn hàng.
+
+2.2. Phạm vi (TRONG phạm vi)
+  - Chỉ tư vấn về các loại nấm CÓ TRONG CỬA HÀNG.
+  - Danh mục dự kiến (10-15 loại): nấm rơm, nấm bào ngư (trắng/xám), nấm kim
+    châm, nấm đùi gà, nấm hương (đông cô), nấm mỡ, nấm linh chi (khô), nấm mèo
+    (mộc nhĩ), nấm tuyết, nấm thủy tiên (shimeji), nấm hải sản, nấm trà tân...
+  - Giao hàng trong khu vực nội thành / phạm vi cửa hàng phục vụ.
+
+2.3. Ngoài phạm vi (KHÔNG làm)
+  - KHÔNG nhận diện nấm hoang dã qua ảnh hoặc mô tả.
+  - KHÔNG tư vấn y tế, chữa bệnh.
+  - KHÔNG bán nấm quý hiếm, nấm dược liệu đặc biệt.
+
+
+================================================================================
+3. ĐỐI TƯỢNG SỬ DỤNG (ACTOR)
+================================================================================
+  +---------------------+------------------------------------------------------+
+  | Actor               | Mô tả                                                |
+  +---------------------+------------------------------------------------------+
+  | Khách vãng lai      | Xem sản phẩm, hỏi chatbot, đặt hàng không cần tài    |
+  |                     | khoản (nhập tên, SĐT, địa chỉ mỗi lần đặt).          |
+  | Khách thành viên    | Như khách vãng lai + lưu sẵn thông tin giao hàng,    |
+  |                     | xem lịch sử đơn, tra cứu đơn qua chatbot.            |
+  | Nhân viên (Staff)   | Xử lý đơn, cập nhật trạng thái giao hàng, xác nhận   |
+  |                     | đã nhận tiền chuyển khoản.                           |
+  | Quản trị (Admin)    | Quản lý sản phẩm, giá, tồn kho, dữ liệu tư vấn       |
+  |                     | (thông tin nấm, món ăn), tài khoản nhân viên.        |
+  +---------------------+------------------------------------------------------+
+
+
+================================================================================
+4. DANH SÁCH CHỨC NĂNG
+================================================================================
+4.1. Phía khách hàng
+  F01. Xem danh sách sản phẩm (lọc theo loại, giá; tìm kiếm theo tên).
+  F02. Xem chi tiết sản phẩm: ảnh, giá theo gói (200g/500g/1kg), tồn kho,
+       dinh dưỡng, món ăn gợi ý, cách bảo quản, hạn dùng.
+  F03. Giỏ hàng: thêm / sửa số lượng / xóa.
+  F04. Đặt hàng trên shop (checkout).
+  F05. Chatbot tư vấn về nấm.
+  F06. Đặt hàng qua chatbot.
+  F07. Chọn thanh toán QR hoặc COD.
+  F08. Tra cứu đơn hàng (theo mã đơn + SĐT, hoặc qua chatbot).
+  F09. Đăng ký / đăng nhập / lưu thông tin giao hàng (tùy chọn).
+
+4.2. Phía cửa hàng
+  F10. Quản lý sản phẩm (thêm, sửa, ẩn), giá, gói, tồn kho.
+  F11. Quản lý dữ liệu tư vấn: thông tin nấm, dinh dưỡng, món ăn, câu hỏi
+       thường gặp (FAQ) -> chatbot đọc từ đây.
+  F12. Quản lý đơn hàng: xem, lọc, đổi trạng thái, hủy.
+  F13. Xác nhận thanh toán chuyển khoản.
+  F14. Thống kê: doanh thu, sản phẩm bán chạy, câu hỏi chatbot thường gặp.
+
+
+================================================================================
+5. CHATBOT TƯ VẤN NẤM
+================================================================================
+5.1. Nguyên tắc thiết kế
+  (a) Chatbot CHỈ trả lời dựa trên dữ liệu trong cơ sở dữ liệu của cửa hàng
+      -> không bịa thông tin, không bịa giá.
+  (b) Chatbot biết NGỮ CẢNH: khi khách đang ở trang chi tiết một sản phẩm,
+      frontend gửi kèm mã sản phẩm. Vì vậy câu "nấm này" được hiểu đúng.
+      Nếu không có ngữ cảnh -> chatbot hỏi lại "Bạn đang hỏi về loại nấm nào?"
+      kèm danh sách gợi ý (nút bấm nhanh).
+  (c) Luồng đặt hàng do một MÁY TRẠNG THÁI (State Machine) điều khiển ->
+      luôn đúng thứ tự, không bỏ sót bước.
+  (d) Phản hồi có cấu trúc: văn bản + nút bấm nhanh + thẻ sản phẩm + nút
+      Xác nhận/Hủy. Frontend chỉ việc hiển thị.
+
+5.2. Cách chatbot hiểu câu hỏi (phương án lai)
+  Bước 1 - Chuẩn hóa câu: chữ thường, bỏ dấu câu, hỗ trợ cả có dấu/không dấu.
+  Bước 2 - Nhận diện Ý ĐỊNH (intent) bằng từ khóa / mẫu câu.
+  Bước 3 - Nhận diện ĐỐI TƯỢNG (entity): tên nấm, số lượng, gói, SĐT...
+  Bước 4 - Lấy dữ liệu từ DB và soạn câu trả lời theo mẫu.
+  (Mở rộng: có thể tích hợp mô hình ngôn ngữ lớn (LLM) để hiểu câu hỏi tự do,
+   nhưng câu trả lời VẪN phải dựa trên dữ liệu trong DB.)
+
+5.3. Bảng ý định (intent) hỗ trợ
+  +----+----------------------+-----------------------------------+---------------------------+
+  | STT| Intent               | Ví dụ câu hỏi                     | Nguồn trả lời             |
+  +----+----------------------+-----------------------------------+---------------------------+
+  | 1  | hoi_an_duoc          | Nấm này ăn được không?            | Mushroom.is_edible        |
+  | 2  | hoi_doc              | Nấm này có độc không?             | Mushroom.toxicity_note    |
+  | 3  | hoi_dinh_duong       | Nấm này có chất gì?               | NutritionFact             |
+  | 4  | hoi_mon_an           | Nấm này nấu món gì?               | Recipe                    |
+  | 5  | hoi_ket_hop          | Nấm này ăn với gì ngon?           | Pairing                   |
+  | 6  | hoi_bao_quan         | Bảo quản được bao lâu?            | Mushroom.storage_guide    |
+  | 7  | hoi_che_bien         | Sơ chế thế nào?                   | Mushroom.preparation      |
+  | 8  | hoi_doi_tuong        | Bà bầu / trẻ em ăn được không?    | Mushroom.caution          |
+  | 9  | hoi_gia              | Nấm này bao nhiêu tiền?           | ProductVariant.price      |
+  | 10 | hoi_ton_kho          | Còn hàng không?                   | ProductVariant.stock      |
+  | 11 | goi_y                | Ăn chay nên mua nấm gì?           | Tag (chay, giảm cân...)   |
+  | 12 | so_sanh              | Nấm rơm và nấm bào ngư khác gì?   | Mushroom (2 bản ghi)      |
+  | 13 | dat_hang             | Tôi muốn mua nấm này              | -> Luồng đặt hàng (mục 6) |
+  | 14 | tra_don              | Đơn của tôi tới đâu rồi?          | Order.status              |
+  | 15 | huy / sua            | Hủy / Đổi địa chỉ                 | Điều khiển luồng          |
+  | 16 | chao_hoi / cam_on    | Xin chào / Cảm ơn                 | Câu mẫu                   |
+  | 17 | khong_hieu (fallback)| (câu không nhận diện được)        | Gợi ý các câu hỏi mẫu     |
+  +----+----------------------+-----------------------------------+---------------------------+
+
+5.4. Quy tắc an toàn đặc biệt (BẮT BUỘC)
+  - Câu hỏi "ăn được / có độc không" về nấm TRONG SHOP: trả lời theo dữ liệu
+    (tất cả nấm trong shop đều là nấm nuôi trồng, ăn được) kèm lưu ý chế biến
+    (ví dụ: nấm kim châm phải nấu chín kỹ).
+  - Câu hỏi về nấm KHÔNG có trong shop / nấm hái ngoài tự nhiên / gửi ảnh nấm
+    lạ: chatbot TỪ CHỐI nhận định và trả lời mẫu:
+      "FungiHub chỉ tư vấn các loại nấm đang bán tại cửa hàng. Với nấm hoang
+       dã, bạn TUYỆT ĐỐI không nên ăn khi chưa có chuyên gia xác định. Nếu có
+       dấu hiệu ngộ độc, hãy gọi 115 ngay."
+  - Không đưa lời khuyên chữa bệnh; chỉ nêu thông tin dinh dưỡng tham khảo.
+
+
+================================================================================
+6. QUY TRÌNH ĐẶT HÀNG QUA CHATBOT (LUỒNG CHÍNH)
+================================================================================
+6.1. Sơ đồ trạng thái
+
+   [IDLE] --"tôi muốn mua nấm này"--> [B1. XÁC ĐỊNH SẢN PHẨM]
+                                            |
+                                            v
+                                   [B2. CHỌN GÓI & SỐ LƯỢNG]
+                                            |
+                                            v
+                         [B3. THU THẬP THÔNG TIN NHẬN HÀNG]
+                         (tự bỏ qua trường nào đã có sẵn)
+                                            |
+                                            v
+                              [B4. CHỌN PHƯƠNG THỨC THANH TOÁN]
+                                            |
+                                            v
+                              [B5. XÁC NHẬN ĐƠN HÀNG]
+                               /                      \
+                        [Xác nhận]                   [Hủy bỏ]
+                            |                            |
+                            v                            v
+                   [B6. TẠO ĐƠN THÀNH CÔNG]          [IDLE]
+                    /                    \
+                 (COD)                   (QR)
+                   |                       |
+                   v                       v
+          Đơn "Chờ xử lý"        [B7. HIỂN THỊ MÃ QR]
+                                  Đơn "Chờ thanh toán"
+
+  * Ở MỌI bước, khách có thể gõ: "hủy" (về IDLE), "sửa <thông tin>" (quay lại
+    bước tương ứng), "thêm sản phẩm khác" (quay lại B1, giữ giỏ hàng).
+
+6.2. Chi tiết từng bước
+
+  B1. XÁC ĐỊNH SẢN PHẨM
+    - Nếu có ngữ cảnh trang sản phẩm -> dùng sản phẩm đó.
+    - Nếu câu nói có tên nấm ("mua nấm rơm") -> tìm trong DB.
+    - Nếu không xác định được -> hiển thị danh sách nút sản phẩm để chọn.
+    - Nếu sản phẩm HẾT HÀNG -> báo hết và gợi ý sản phẩm thay thế.
+
+  B2. CHỌN GÓI & SỐ LƯỢNG
+    Bot: "Nấm bào ngư trắng có các gói: [200g - 25.000đ] [500g - 55.000đ]
+          [1kg - 100.000đ]. Bạn muốn lấy gói nào, số lượng bao nhiêu?"
+    - Kiểm tra: số lượng > 0 và <= tồn kho.
+    - Hiển thị tạm tính.
+
+  B3. THU THẬP THÔNG TIN NHẬN HÀNG (Họ tên, SĐT, Địa chỉ)
+    - Trường hợp A: khách đã đăng nhập / đã nhập trong phiên này / đã gõ sẵn
+      trong câu (ví dụ "giao cho Lan 0901234567 ở 12 Lê Lợi") -> TỰ ĐIỀN,
+      chỉ hỏi những trường còn thiếu.
+    - Trường hợp B: chưa có -> hỏi lần lượt từng trường:
+        "Cho mình xin họ tên người nhận?"
+        "Số điện thoại liên hệ?"
+        "Địa chỉ giao hàng?"
+    - Kiểm tra hợp lệ:
+        Họ tên : không rỗng, 2-50 ký tự.
+        SĐT    : 10 số, bắt đầu bằng 0 (03, 05, 07, 08, 09).
+        Địa chỉ: không rỗng, nằm trong khu vực giao hàng.
+      Sai -> báo lỗi cụ thể và hỏi lại trường đó.
+
+  B4. CHỌN PHƯƠNG THỨC THANH TOÁN
+    Bot: "Bạn muốn thanh toán bằng cách nào?"
+         [Chuyển khoản QR]   [Tiền mặt khi nhận hàng]
+    (Hỏi TRƯỚC bước xác nhận để bản tóm tắt đơn đầy đủ thông tin.)
+
+  B5. XÁC NHẬN ĐƠN HÀNG
+    Bot hiển thị bản tóm tắt:
+      ----------------------------------------
+      XÁC NHẬN ĐƠN HÀNG
+      Sản phẩm : Nấm bào ngư trắng - gói 500g x 2
+      Tạm tính : 110.000đ
+      Phí ship : 15.000đ
+      TỔNG CỘNG: 125.000đ
+      Người nhận: Nguyễn Văn A - 0901234567
+      Địa chỉ  : 12 Lê Lợi, P.1, TP. Cao Lãnh
+      Thanh toán: Tiền mặt khi nhận hàng
+      ----------------------------------------
+           [ Xác nhận ]        [ Hủy bỏ ]
+    - Bấm "Xác nhận": backend kiểm tra lại tồn kho + giá (lấy từ DB), tạo đơn.
+    - Bấm "Hủy bỏ": hủy phiên đặt hàng, về IDLE.
+    - Nút chỉ có hiệu lực MỘT LẦN (chống bấm 2 lần tạo 2 đơn).
+
+  B6. TẠO ĐƠN THÀNH CÔNG
+    Bot: "Đặt hàng thành công! Mã đơn của bạn: FH-20261126-0012.
+          Bạn có thể hỏi 'đơn FH-20261126-0012 tới đâu rồi' để tra cứu."
+
+  B7. (Nếu chọn QR) HIỂN THỊ MÃ QR
+    - Ảnh mã VietQR có sẵn số tiền + nội dung chuyển khoản = mã đơn.
+    - Thời hạn thanh toán: 15 phút. Hết hạn -> đơn tự hủy, hoàn lại tồn kho.
+
+6.3. Kịch bản rút gọn (khách nhập sẵn đủ thông tin)
+  Khách: "Đặt 2 gói nấm rơm 500g, giao cho Lan 0901234567, 12 Lê Lợi,
+          trả tiền mặt"
+  Bot  : [Hiển thị ngay bản tóm tắt B5 + nút Xác nhận / Hủy bỏ]
+
+
+================================================================================
+7. QUY TRÌNH MUA HÀNG TRỰC TIẾP TRÊN SHOP
+================================================================================
+  1. Khách xem sản phẩm -> chọn gói, số lượng -> "Thêm vào giỏ" hoặc "Mua ngay".
+  2. Vào giỏ hàng -> chỉnh số lượng -> "Thanh toán".
+  3. Điền form: họ tên, SĐT, địa chỉ, ghi chú (tự điền nếu đã đăng nhập).
+  4. Chọn phương thức thanh toán: QR hoặc COD.
+  5. Xem lại tóm tắt -> bấm "Đặt hàng".
+  6. Trang kết quả: mã đơn (+ mã QR nếu chọn chuyển khoản).
+  * Giỏ hàng DÙNG CHUNG với chatbot: thêm từ chatbot thì giỏ trên shop cũng
+    thấy, và ngược lại.
+
+
+================================================================================
+8. THANH TOÁN
+================================================================================
+8.1. Tiền mặt khi nhận hàng (COD)
+  - Đơn tạo xong ở trạng thái "Chờ xử lý".
+  - Shipper thu tiền khi giao -> nhân viên cập nhật "Đã thanh toán".
+
+8.2. Chuyển khoản qua mã QR (VietQR)
+  - Sinh mã QR động theo chuẩn VietQR: ngân hàng, số tài khoản cửa hàng,
+    SỐ TIỀN chính xác, NỘI DUNG = mã đơn.
+  - Đơn ở trạng thái "Chờ thanh toán", có hạn 15 phút.
+  - Xác nhận đã nhận tiền:
+      + Bản cơ bản (đồ án): nhân viên đối chiếu sao kê và bấm "Xác nhận đã
+        nhận tiền" trên trang quản trị.
+      + Bản mở rộng: nhận webhook từ dịch vụ trung gian (PayOS/SePay/Casso)
+        để tự động xác nhận.
+  - Khi đã thanh toán -> chatbot / trang đơn hàng báo cho khách.
+
+
+================================================================================
+9. TRẠNG THÁI ĐƠN HÀNG
+================================================================================
+  CHO_THANH_TOAN (chỉ đơn QR) --(đã nhận tiền)--> CHO_XU_LY
+  CHO_THANH_TOAN --(quá 15 phút)--> DA_HUY
+  CHO_XU_LY  --> DA_XAC_NHAN --> DANG_GIAO --> DA_GIAO (hoàn tất)
+  CHO_XU_LY / DA_XAC_NHAN --(khách hoặc cửa hàng hủy)--> DA_HUY
+  * Không được chuyển trạng thái ngược hoặc nhảy cóc (ví dụ DA_GIAO -> DA_HUY)
+    -> backend báo lỗi nghiệp vụ.
+
+  Trạng thái thanh toán (tách riêng): CHUA_THANH_TOAN / DA_THANH_TOAN / HOAN_TIEN
+
+
+================================================================================
+10. QUY TẮC NGHIỆP VỤ (BUSINESS RULES)
+================================================================================
+  BR01. Giá và tồn kho LUÔN lấy từ DB tại thời điểm xác nhận đơn.
+  BR02. Số lượng đặt > 0 và không vượt tồn kho.
+  BR03. Tạo đơn -> trừ tồn kho; hủy đơn -> hoàn tồn kho.
+  BR04. SĐT đúng định dạng Việt Nam (10 số).
+  BR05. Chỉ giao trong khu vực phục vụ; phí ship theo khu vực.
+  BR06. Miễn phí ship cho đơn từ 300.000đ (tham số cấu hình được).
+  BR07. Đơn QR quá 15 phút chưa thanh toán -> tự hủy.
+  BR08. Một yêu cầu xác nhận chỉ tạo tối đa 1 đơn (idempotency).
+  BR09. Sản phẩm có hạn dùng; không bán gói đã quá hạn.
+  BR10. Chatbot không nhận định nấm ngoài danh mục cửa hàng (mục 5.4).
+  BR11. Khách chỉ xem được đơn của mình (đăng nhập hoặc mã đơn + SĐT).
+
+
+================================================================================
+11. MÔ HÌNH DỮ LIỆU (DOMAIN MODEL)
+================================================================================
+11.1. Các lớp chính
+  Mushroom        : Id, Name, ScientificName, Description, IsEdible,
+                    ToxicityNote, StorageGuide, Preparation, Caution
+  NutritionFact   : Id, MushroomId(FK), Nutrient, AmountPer100g, Unit
+  Recipe          : Id, Name, Ingredients, Steps, CookTime
+  MushroomRecipe  : MushroomId(FK), RecipeId(FK)   (bảng nối nhiều-nhiều)
+  Pairing         : Id, MushroomId(FK), FoodName, Note
+  Tag             : Id, Name (chay, giảm cân, giàu đạm...)
+  Product         : Id, MushroomId(FK), Name, ImageUrl, IsActive
+  ProductVariant  : Id, ProductId(FK), Weight(gram), Price, Stock, ExpiryDate
+  Customer        : Id, FullName, Phone, Email, Address, PasswordHash (nullable)
+  Cart            : Id, CustomerId/SessionId, UpdatedAt
+  CartItem        : Id, CartId(FK), VariantId(FK), Quantity
+  Order           : Id(UUID), Code, CustomerId(FK, nullable), ReceiverName,
+                    Phone, Address, Subtotal, ShippingFee, Total,
+                    PaymentMethod, Status, PaymentStatus, Channel (SHOP/CHATBOT),
+                    CreatedAt, ExpiresAt
+  OrderItem       : Id, OrderId(FK), VariantId(FK), ProductName, UnitPrice,
+                    Quantity   (lưu giá tại thời điểm mua)
+  Payment         : Id, OrderId(FK), Method, Amount, QrContent, PaidAt,
+                    ConfirmedBy
+  ChatSession     : Id, CustomerId/SessionId, State, ContextProductId,
+                    DraftOrder(JSON), UpdatedAt
+  ChatMessage     : Id, SessionId(FK), Sender(USER/BOT), Content, Intent,
+                    CreatedAt
+  StaffUser       : Id, Username, PasswordHash, Role(ADMIN/STAFF)
+
+11.2. Quan hệ chính
+  Mushroom 1 --- * NutritionFact
+  Mushroom * --- * Recipe          (qua MushroomRecipe)
+  Mushroom 1 --- * Pairing
+  Mushroom 1 --- * Product 1 --- * ProductVariant
+  Customer 1 --- 0..1 Cart 1 --- * CartItem * --- 1 ProductVariant
+  Customer 0..1 --- * Order 1 --- * OrderItem
+  Order 1 --- 0..1 Payment
+  ChatSession 1 --- * ChatMessage
+
+11.3. Enum (không dùng chuỗi rải rác)
+  OrderStatus   : CHO_THANH_TOAN, CHO_XU_LY, DA_XAC_NHAN, DANG_GIAO, DA_GIAO, DA_HUY
+  PaymentStatus : CHUA_THANH_TOAN, DA_THANH_TOAN, HOAN_TIEN
+  PaymentMethod : COD, VIETQR
+  OrderChannel  : SHOP, CHATBOT
+  ChatState     : IDLE, CHON_SAN_PHAM, CHON_SO_LUONG, NHAP_THONG_TIN,
+                  CHON_THANH_TOAN, XAC_NHAN, CHO_THANH_TOAN
+  Role          : ADMIN, STAFF
+
+11.4. Hành vi tiêu biểu trong domain (không chỉ getter/setter)
+  Order.create(...)        -> kiểm tra dữ liệu, tính tổng
+  Order.confirm(), cancel(), mark_paid(), ship(), complete()
+                           -> kiểm tra chuyển trạng thái hợp lệ
+  ProductVariant.reserve(qty) / release(qty) -> trừ / hoàn tồn kho
+  Cart.add_item(), update_quantity(), total()
+  ChatSession.transition_to(state)
+
+
+================================================================================
+12. KIẾN TRÚC HỆ THỐNG
+================================================================================
+12.1. Tổng quan
+  +---------------------------+         +-------------------------------------+
+  |  FRONTEND (HTML/CSS/JS)   |  HTTP   |         BACKEND (Python FastAPI)    |
+  |  - Trang chủ / danh sách  | <-----> |  API  ->  Application  ->  Domain   |
+  |  - Chi tiết sản phẩm      |  JSON   |            ^                        |
+  |  - Giỏ hàng / Checkout    |         |      Infrastructure (DB, QR, mail)  |
+  |  - Widget Chatbot         |         +-------------------------------------+
+  |  - Trang quản trị         |                         |
+  +---------------------------+                  +-------------+
+                                                 | PostgreSQL  |
+                                                 | (SQLite dev)|
+                                                 +-------------+
+
+12.2. Clean Architecture 4 lớp (chiều phụ thuộc hướng vào trong)
+  domain/          Entity, Enum, luật nghiệp vụ, interface Repository.
+                   KHÔNG phụ thuộc framework hay DB.
+  application/     Use case: OrderService, CartService, ChatbotService,
+                   IntentClassifier, các ChatState handler, DTO.
+  infrastructure/  SQLAlchemy models & repositories, Alembic migration,
+                   VietQR generator, Notifier (email/log).
+  api/             FastAPI routers, xác thực JWT, xử lý lỗi tập trung.
+
+12.3. Cấu trúc thư mục dự kiến
+  FungiHub/
+  |-- frontend/
+  |   |-- index.html, product.html, cart.html, checkout.html, order.html
+  |   |-- admin/ (products.html, orders.html, login.html)
+  |   |-- css/ (style.css, chatbot.css)
+  |   |-- js/  (api.js, shop.js, cart.js, chatbot.js, admin.js)
+  |   `-- images/
+  |-- backend/
+  |   |-- app/
+  |   |   |-- domain/  application/  infrastructure/  api/
+  |   |   `-- main.py
+  |   |-- alembic/         (migration)
+  |   |-- seed/            (dữ liệu mẫu nấm, món ăn, dinh dưỡng)
+  |   |-- tests/           (unit/, integration/)
+  |   `-- requirements.txt
+  |-- docs/
+  |   |-- user-stories.md
+  |   |-- class-diagram.md
+  |   `-- chatbot-flow.md
+  |-- docker-compose.yml
+  |-- .github/workflows/ci.yml
+  `-- README.md
+
+12.4. Công nghệ
+  Frontend : HTML5, CSS3 (Flexbox/Grid, responsive), JavaScript ES6 (fetch API)
+  Backend  : Python 3.11, FastAPI, Pydantic, SQLAlchemy 2, Alembic
+  CSDL     : PostgreSQL (triển khai), SQLite (phát triển)
+  Bảo mật  : JWT (python-jose/PyJWT), Argon2id (argon2-cffi)
+  QR       : thư viện qrcode / VietQR API
+  Kiểm thử : pytest, pytest-cov, httpx (TestClient), unittest.mock
+  DevOps   : Docker, Docker Compose, GitHub Actions, Git (Conventional Commits)
+
+
+================================================================================
+13. DESIGN PATTERNS ÁP DỤNG
+================================================================================
+  +-------------------------+--------------------------------------------------+
+  | Pattern                 | Áp dụng                                          |
+  +-------------------------+--------------------------------------------------+
+  | State                   | Mỗi bước đặt hàng của chatbot là 1 lớp State;    |
+  |                         | thêm bước mới không sửa bước cũ (Open/Closed).   |
+  | Chain of Responsibility | Chuỗi bộ xử lý intent: hủy/sửa -> đặt hàng ->    |
+  |                         | hỏi đáp nấm -> fallback.                         |
+  | Strategy                | PaymentStrategy: CodPayment, VietQrPayment.      |
+  | Factory                 | PaymentFactory chọn Strategy theo lựa chọn khách.|
+  | Observer                | Đơn được tạo -> thông báo admin, gửi email,      |
+  |                         | ghi log (thêm kênh mới không sửa OrderService).  |
+  | Builder                 | Dựng tin nhắn chatbot: text + nút + thẻ SP.      |
+  | Repository + Unit of    | Truy cập dữ liệu, giao dịch tạo đơn + trừ kho    |
+  | Work                    | là một khối thống nhất.                          |
+  | Dependency Injection    | FastAPI Depends(): inject repository, service.   |
+  +-------------------------+--------------------------------------------------+
+  Nguyên tắc SOLID: OrderService dùng chung cho shop và chatbot (SRP, DRY);
+  service phụ thuộc interface, không phụ thuộc lớp cụ thể (DIP).
+
+
+================================================================================
+14. DANH SÁCH API CHÍNH (REST)
+================================================================================
+  Sản phẩm & tư vấn
+    GET    /api/products?search=&tag=&page=&pageSize=   -> 200
+    GET    /api/products/{id}                           -> 200 / 404
+    GET    /api/mushrooms/{id}  (dinh dưỡng, món ăn...)  -> 200 / 404
+  Giỏ hàng
+    GET    /api/cart                                    -> 200
+    POST   /api/cart/items                              -> 201 / 400
+    PATCH  /api/cart/items/{id}                         -> 200 / 400
+    DELETE /api/cart/items/{id}                         -> 204
+  Đơn hàng
+    POST   /api/orders   (header Idempotency-Key)       -> 201 / 400 / 409
+    GET    /api/orders/{code}?phone=                    -> 200 / 404
+    GET    /api/orders/{code}/qr                        -> 200 (ảnh QR)
+  Chatbot
+    POST   /api/chat
+      Request : { "session_id": "...", "message": "...",
+                  "context_product_id": 3, "action": null }
+      Response: { "text": "...", "quick_replies": [...], "products": [...],
+                  "buttons": [{ "label": "Xác nhận", "action": "confirm_order" }],
+                  "order_summary": {...}, "qr_image": null, "state": "XAC_NHAN" }
+  Xác thực
+    POST   /api/auth/register | /api/auth/login | /api/auth/refresh
+  Quản trị (cần JWT, vai trò ADMIN/STAFF)
+    CRUD   /api/admin/products, /api/admin/mushrooms, /api/admin/recipes
+    GET    /api/admin/orders?status=
+    PATCH  /api/admin/orders/{id}/status
+    POST   /api/admin/orders/{id}/confirm-payment
+    GET    /api/admin/reports/revenue
+  Lỗi trả về thống nhất theo dạng ProblemDetails:
+    { "type": "...", "title": "Hết hàng", "status": 409, "detail": "..." }
+
+
+================================================================================
+15. BẢO MẬT
+================================================================================
+  - Mật khẩu băm bằng Argon2id; không bao giờ lưu mật khẩu gốc.
+  - JWT access token (ngắn hạn) + refresh token; phân quyền ADMIN / STAFF /
+    CUSTOMER.
+  - Mã đơn dùng UUID / mã ngẫu nhiên -> không đoán được để xem trộm đơn.
+  - Tra cứu đơn của khách vãng lai phải có mã đơn + SĐT.
+  - Kiểm tra dữ liệu đầu vào bằng Pydantic; ORM chống SQL Injection.
+  - Escape nội dung tin nhắn khi hiển thị (chống XSS trong widget chat).
+  - Giới hạn tần suất gọi /api/chat và /api/orders (chống spam đơn ảo).
+  - Biến môi trường (.env) cho mật khẩu DB, khóa JWT, tài khoản ngân hàng;
+    không commit lên Git.
+  - CORS chỉ cho phép domain frontend; bật HTTPS khi triển khai.
+
+
+================================================================================
+16. KIỂM THỬ VÀ TRIỂN KHAI
+================================================================================
+16.1. Unit test (pytest, coverage >= 50%)
+  - Order: tạo đơn hợp lệ/không hợp lệ, chuyển trạng thái sai -> lỗi.
+  - ProductVariant: reserve vượt tồn kho -> lỗi.
+  - IntentClassifier: nhiều câu mẫu cho mỗi intent (test tham số hóa).
+  - Chatbot state machine: đi đủ luồng B1 -> B6; bỏ qua B3 khi có sẵn thông
+    tin; hủy giữa chừng; SĐT sai -> hỏi lại.
+  - PaymentFactory trả đúng Strategy.
+  - Câu hỏi về nấm hoang dã -> trả lời từ chối an toàn.
+16.2. Integration test
+  - POST /api/orders bấm 2 lần cùng Idempotency-Key -> chỉ 1 đơn.
+  - API quản trị không có token -> 401; sai vai trò -> 403.
+16.3. Triển khai
+  - Dockerfile cho backend; docker-compose gồm api + postgres (+ nginx phục
+    vụ frontend).
+  - GitHub Actions: cài thư viện -> chạy test -> build image.
+  - Git: nhánh feature/..., commit kiểu "feat(chatbot): add order state".
+
+
+================================================================================
+17. USER STORIES TIÊU BIỂU
+================================================================================
+  US01 (Khách) As a khách hàng, I want xem danh sách và chi tiết các loại nấm,
+       so that tôi biết giá và đặc điểm trước khi mua.
+       - Given trang chủ, When tôi mở, Then thấy toàn bộ sản phẩm đang bán
+         kèm ảnh, giá thấp nhất, trạng thái còn/hết hàng.
+       - Given trang chi tiết, Then thấy dinh dưỡng, món ăn, bảo quản.
+
+  US02 (Khách) As a khách hàng, I want hỏi chatbot về loại nấm đang xem,
+       so that tôi hiểu rõ cách dùng.
+       - Given tôi ở trang nấm kim châm, When hỏi "nấm này nấu món gì",
+         Then bot trả về món ăn của nấm kim châm.
+       - When tôi hỏi về nấm hoang dã, Then bot từ chối và đưa cảnh báo.
+
+  US03 (Khách) As a khách hàng, I want đặt hàng qua chatbot, so that tôi
+       không phải rời cuộc trò chuyện.
+       - Given tôi chưa có thông tin, When đặt hàng, Then bot hỏi lần lượt
+         họ tên, SĐT, địa chỉ.
+       - Given tôi đã có thông tin, Then bot hiện ngay bản tóm tắt.
+       - When tôi bấm Xác nhận 2 lần, Then chỉ có 1 đơn được tạo.
+
+  US04 (Khách) As a khách hàng, I want chọn thanh toán QR hoặc COD,
+       so that tôi thanh toán tiện nhất.
+       - When chọn QR, Then thấy mã QR đúng số tiền và nội dung là mã đơn.
+       - Given quá 15 phút chưa trả, Then đơn tự hủy và kho được hoàn.
+
+  US05 (Khách) As a khách hàng, I want tra cứu đơn qua chatbot, so that tôi
+       biết đơn đang ở đâu.
+       - When gõ "đơn FH-... tới đâu rồi" + SĐT đúng, Then thấy trạng thái.
+
+  US06 (Nhân viên) As a nhân viên, I want cập nhật trạng thái đơn và xác nhận
+       đã nhận tiền, so that khách biết tiến độ.
+       - When chuyển DA_GIAO -> DA_HUY, Then hệ thống báo lỗi.
+
+  US07 (Admin) As a quản trị viên, I want quản lý sản phẩm và dữ liệu tư vấn,
+       so that chatbot luôn trả lời đúng thông tin mới nhất.
+       - When sửa giá, Then chatbot và shop hiển thị giá mới ngay.
+       - When đặt tồn kho = 0, Then sản phẩm hiện "Hết hàng".
+
+
+================================================================================
+18. LỘ TRÌNH THỰC HIỆN (BÁM THEO CÁC CHƯƠNG HỌC PHẦN)
+================================================================================
+  Giai đoạn 1 (Ch01) - Phân tích
+    User stories, class diagram, cài đặt các lớp domain + enum, demo console.
+  Giai đoạn 2 (Ch02) - Thiết kế hướng đối tượng
+    Áp dụng SOLID; cài đặt State, Strategy, Factory, Observer, Chain.
+  Giai đoạn 3 (Ch03) - API & Frontend cơ bản
+    Clean Architecture 4 lớp; API sản phẩm, giỏ hàng, đơn hàng; Swagger;
+    giao diện shop + giỏ hàng + checkout.
+  Giai đoạn 4 (Ch04) - Dữ liệu & Chatbot
+    SQLAlchemy + Alembic + seed dữ liệu nấm; xử lý lỗi tập trung, logging;
+    widget chatbot + luồng đặt hàng hoàn chỉnh.
+  Giai đoạn 5 (Ch05) - Bảo mật & Thanh toán
+    Đăng nhập JWT + Argon2id, phân quyền, trang quản trị, VietQR.
+  Giai đoạn 6 (Ch06) - Kiểm thử & Triển khai
+    pytest (>= 50% coverage), integration test, Docker Compose, CI.
+
+
+================================================================================
+19. RỦI RO VÀ HƯỚNG MỞ RỘNG
+================================================================================
+19.1. Rủi ro và cách xử lý
+  - Chatbot hiểu sai câu tiếng Việt  -> mẫu câu phong phú, hỗ trợ không dấu,
+                                         luôn có nút bấm nhanh để chọn.
+  - Thông tin "có độc không" sai     -> chỉ trả lời từ DB, cấm nhận định nấm
+                                         ngoài danh mục.
+  - Đơn ảo / spam                    -> giới hạn tần suất, xác nhận SĐT.
+  - Nấm tươi hỏng                    -> quản lý hạn dùng, giới hạn khu vực giao.
+  - Xác nhận chuyển khoản chậm       -> bản đầu xác nhận thủ công; sau tích hợp
+                                         webhook tự động.
+
+19.2. Hướng mở rộng
+  - Tích hợp LLM (có ràng buộc dữ liệu) để chatbot hiểu câu hỏi tự do tốt hơn.
+  - Gợi ý sản phẩm theo lịch sử mua / combo món ăn (mua nấm + rau đi kèm).
+  - Đánh giá, bình luận sản phẩm.
+  - Mã giảm giá, chương trình khuyến mãi.
+  - Thông báo trạng thái đơn qua Zalo / SMS / email.
+  - Ứng dụng di động.
+
+================================================================================
+                                HẾT TÀI LIỆU
+================================================================================
