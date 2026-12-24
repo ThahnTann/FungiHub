@@ -1,0 +1,35 @@
+# Nguồn ảnh dùng trong web (đã thu nhỏ từ ảnh gốc)
+
+kimcham.jpg | Enoki Mushrooms | David Jackmanson | CC BY 2.0 | https://www.flickr.com/photos/58301516@N00/47337611832
+huong.jpg | Unsplash License | https://images.unsplash.com/photo-1620582708067-9f6ba1e2fc1c
+huong_ro.jpg | Unsplash License | https://images.unsplash.com/photo-1629665001701-a232a0ba4eec
+duiga.jpg | Unsplash License | https://images.unsplash.com/photo-1573732064472-ea7fd2382d22
+duiga_den.jpg | Unsplash License | https://images.unsplash.com/photo-1769195045839-cb3ead64abd0
+baongu_trang.jpg | Unsplash License | https://images.unsplash.com/photo-1719936597105-07b2d0219632
+baongu.jpg | Unsplash License | https://images.unsplash.com/photo-1726177972548-eaa673458ec2
+baongu_hop.jpg | Unsplash License | https://images.unsplash.com/photo-1611281404780-95799250d540
+baongu_hong.jpg | Unsplash License | https://images.unsplash.com/photo-1773600149997-2b6af77031d7
+baongu_xam.jpg | File:20210719 Pleurotus ostreatus 001-016.jpg | Zinnmann | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:20210719_Pleurotus_ostreatus_001-016.jpg
+thuytien.jpg | Unsplash License | https://images.unsplash.com/photo-1609772604981-e6076f6351ca
+thuytien_cum.jpg | File:Mushroom Reference -11.jpg | claralieu | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Mushroom_Reference_-11.jpg
+mo_bat.jpg | Unsplash License | https://images.unsplash.com/photo-1583329947086-fce348672081
+mo.jpg | Unsplash License | https://images.unsplash.com/photo-1577166071289-3104dfa3f28d
+mo_ro.jpg | Unsplash License | https://images.unsplash.com/photo-1624968665982-84bac2a2821e
+meo.jpg | Unsplash License | https://images.unsplash.com/photo-1777216233653-d18e143ca64c
+meo_ngam.jpg | File:Water-soaked black fungus.jpg | Fumikas Sagisavas | CC0 | https://commons.wikimedia.org/wiki/File:Water-soaked_black_fungus.jpg
+rom.jpg | File:Straw mushrooms🍄.jpg | Fumikas Sagisavas | CC0 | https://commons.wikimedia.org/wiki/File:Straw_mushrooms%F0%9F%8D%84.jpg
+linhchi.jpg | File:Lingzhi Mushroom - Ganoderma lucidum - panoramio (1).jpg | Björn S. | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Lingzhi_Mushroom_-_Ganoderma_lucidum_-_panoramio_(1).jpg
+stirfry.jpg | File:Neutaribokkeum (stir-fried oyster mushrooms).jpg | Hyeon-Jeong Suk | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Neutaribokkeum_(stir-fried_oyster_mushrooms).jpg
+lau_nguyenlieu.jpg | Unsplash License | https://images.unsplash.com/photo-1768203627399-53932b2baed2
+lau_nam.jpg | Unsplash License | https://images.unsplash.com/photo-1624277740908-3b80bce3b4df
+lau.jpg | Unsplash License | https://images.unsplash.com/photo-1682496178113-6275890f1fd7
+lau_kimcham.jpg | Unsplash License | https://images.unsplash.com/photo-1566918213941-0ffaa4232e96
+dish_plate.jpg | Unsplash License | https://images.unsplash.com/photo-1617307715850-c6965f2aead4
+dish_pan.jpg | Unsplash License | https://images.unsplash.com/photo-1508338712271-40539c947a8b
+nuong.jpg | Unsplash License | https://images.unsplash.com/photo-1652088063505-d6d4d390b295
+risotto.jpg | Unsplash License | https://images.unsplash.com/photo-1572424075298-e17403e6f3bf
+farm.jpg | Unsplash License | https://images.unsplash.com/photo-1735282260417-cb781d757604
+hero.jpg | Unsplash License | https://images.unsplash.com/photo-1676140382464-83cd80afc22b
+tuyet.jpg | CC BY-SA 4.0, tác giả Rhododendrites | https://commons.wikimedia.org/wiki/File:Dried_Tremella_fuciformis_(00206).jpg
+haisan.jpg | Public domain, tác giả Batholith | https://commons.wikimedia.org/wiki/File:Hypsizygus_marmoreus_Shimeji.jpg
+logo.svg | Hình vẽ của nhóm FungiHub
